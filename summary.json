@@ -1,0 +1,132 @@
+{
+  "problem_id": "PC-13436",
+  "title": "Global-string gravitational-wave spectrum at cosmological scale separation",
+  "shard_count": 16,
+  "shard_files": [
+    "results_0.json.gz",
+    "results_1.json.gz",
+    "results_10.json.gz",
+    "results_11.json.gz",
+    "results_12.json.gz",
+    "results_13.json.gz",
+    "results_14.json.gz",
+    "results_15.json.gz",
+    "results_2.json.gz",
+    "results_3.json.gz",
+    "results_4.json.gz",
+    "results_5.json.gz",
+    "results_6.json.gz",
+    "results_7.json.gz",
+    "results_8.json.gz",
+    "results_9.json.gz"
+  ],
+  "headline": "16-shard cosmological global-string lattice GW ensemble (final `log(m_r/H)` up to `6.22`): `xi in [1.5044, 1.7814]`, `GW/axion ratio in [2.851e+05, 1.274e+07]`",
+  "metrics": {
+    "xi_range": [
+      1.50441588,
+      1.781418781
+    ],
+    "gw_axion_ratio_range": [
+      285082.5445,
+      12743967.56
+    ]
+  },
+  "checks": [
+    {
+      "fn": "results_0.json.gz",
+      "kind": "last_ens",
+      "key": "xi_mean",
+      "val": 1.781418781
+    },
+    {
+      "fn": "results_1.json.gz",
+      "kind": "last_ens",
+      "key": "xi_mean",
+      "val": 1.762591004
+    },
+    {
+      "fn": "results_10.json.gz",
+      "kind": "last_ens",
+      "key": "xi_mean",
+      "val": 1.654596312
+    },
+    {
+      "fn": "results_11.json.gz",
+      "kind": "last_ens",
+      "key": "xi_mean",
+      "val": 1.647589907
+    },
+    {
+      "fn": "results_12.json.gz",
+      "kind": "last_ens",
+      "key": "xi_mean",
+      "val": 1.679765702
+    },
+    {
+      "fn": "results_13.json.gz",
+      "kind": "last_ens",
+      "key": "xi_mean",
+      "val": 1.749627876
+    },
+    {
+      "fn": "results_14.json.gz",
+      "kind": "last_ens",
+      "key": "xi_mean",
+      "val": 1.50530144
+    },
+    {
+      "fn": "results_15.json.gz",
+      "kind": "last_ens",
+      "key": "xi_mean",
+      "val": 1.50441588
+    },
+    {
+      "fn": "results_2.json.gz",
+      "kind": "last_ens",
+      "key": "xi_mean",
+      "val": 1.754284787
+    },
+    {
+      "fn": "results_3.json.gz",
+      "kind": "last_ens",
+      "key": "xi_mean",
+      "val": 1.706756873
+    },
+    {
+      "fn": "results_4.json.gz",
+      "kind": "last_ens",
+      "key": "xi_mean",
+      "val": 1.657827277
+    },
+    {
+      "fn": "results_5.json.gz",
+      "kind": "last_ens",
+      "key": "xi_mean",
+      "val": 1.695998079
+    },
+    {
+      "fn": "results_6.json.gz",
+      "kind": "last_ens",
+      "key": "xi_mean",
+      "val": 1.720001136
+    },
+    {
+      "fn": "results_7.json.gz",
+      "kind": "last_ens",
+      "key": "xi_mean",
+      "val": 1.755393536
+    },
+    {
+      "fn": "results_8.json.gz",
+      "kind": "last_ens",
+      "key": "xi_mean",
+      "val": 1.654969139
+    },
+    {
+      "fn": "results_9.json.gz",
+      "kind": "last_ens",
+      "key": "xi_mean",
+      "val": 1.660992022
+    }
+  ]
+}

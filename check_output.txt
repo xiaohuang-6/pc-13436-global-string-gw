@@ -1,0 +1,3 @@
+PC-13436 PHYSICS VERIFICATION: PASS
+shards=16 physics_checks_verified=16 manifest_files=18
+tamper_tests={'bad_manifest_sha': 'REJECTED', 'perturbed_shard_count': 'REJECTED', 'perturbed_observable': 'REJECTED', 'perturbed_flag': 'REJECTED'}
