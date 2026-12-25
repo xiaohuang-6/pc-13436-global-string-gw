@@ -21,7 +21,7 @@
     "results_14.json.gz",
     "results_15.json.gz"
   ],
-  "headline": "5-setup (16-shard, 184-realization) global-string GW lattice archive with corrected GW normalization (1/(2 a^2) applied to raw archives); well-resolved m_r dx <= 1.0 snapshots reach log(m_r/H) = 4.64 (kappa=2), 4.74 (kappa=1), and 5.50 (kappa=0, marginal m_r dx = 1.00), with normalized GW/axion ratios 6.38e2-1.69e3 (late under-resolved diagnostics reach log(m_r/H) = 6.22, m_r dx = 1.91, ratios 1.18e3-1.71e3)",
+  "headline": "5-setup (16-shard, 184-realization) global-string GW lattice archive with corrected GW normalization (1/(2 a^2) applied to raw archives); well-resolved m_r dx <= 1.0 last snapshots reach log(m_r/H) = 4.64 (kappa=2), 4.74 (kappa=1), and 5.50 (kappa=0, marginal m_r dx = 1.00), with normalized GW/axion ratios 6.38e2-1.69e3 at those different epochs; compared at nearly equal log(m_r/H) = 4.49-4.74 (m_axion=0, m_r dx <= 1.0), ratios are 1.21e3 (kappa=0, log=4.605), 9.21e2-1.03e3 (kappa=1, log=4.494-4.742), and 6.40e2 (kappa=2, log=4.644), though tau0, lambda0, m_r dx (and N, xi0 for kappa=1) still differ (late under-resolved diagnostics reach log(m_r/H) = 6.22, m_r dx = 1.91, shard ratios 1.18e3-1.71e3)",
   "normalization_fix": {
     "field_variable": "v_ij = a h_ij / (8 pi G f_a^2), w_ij = v_ij' - v_ij / tau = (a / (8 pi G f_a^2)) h_ij'",
     "legacy_gw_prefactor": "(8 pi)^2 * tau^2 / 6",
@@ -43,7 +43,10 @@
   },
   "literature_context": {
     "reference": "M. Gorghetto, E. Hardy, H. Nicolaescu, JCAP 06 (2021) 034, arXiv:2101.11007",
-    "note": "arXiv:2101.11007 already simulates global-string GW emission on static lattices up to 4500^3 reaching log(m_r/H) ~ 7.5. This submission does not extend log(m_r/H) or core resolution beyond arXiv:2101.11007; it provides an open, 184-realization reproducible benchmark archive comparing kappa=0,1,2, xi0=6 vs 12, and m_axion=0 vs 0.004 in one code with full spectra and deterministic verification."
+    "earlier_reference": "M. Gorghetto, E. Hardy, G. Villadoro, SciPost Phys. 10 (2021) 050, arXiv:2007.04990",
+    "gw_grid_sizes": "N^3 ~ 2500^3 (2500^3 to 3000^3 in Appendix B), reaching log(m_r/H) ~ 7.5; both fat (kappa=0) and physical (kappa=2) strings are simulated with GWs",
+    "earlier_4500_note": "The 4500^3 grids (reaching log(m_r/H) = 7.9, without GW evolution) belong to the authors' earlier work arXiv:2007.04990, cited in arXiv:2101.11007.",
+    "note": "arXiv:2101.11007 already simulates gravitational waves from both fat (kappa=0) and physical (kappa=2) strings on grids of about 2500^3 (up to 3000^3 per Appendix B), reaching log(m_r/H) ~ 7.5; the 4500^3 grids belong to the authors' earlier work arXiv:2007.04990. This submission does not extend log(m_r/H), lattice volume (384^3-512^3), or core resolution beyond arXiv:2101.11007, and does not introduce GW simulations of fat or physical strings. Relative to arXiv:2101.11007, it adds an open 184-realization reproducible dataset (raw 16-shard archive with 64-bin spectra, solver source, and pure-stdlib verifier), intermediate-scaling kappa=1 runs (64 realizations, 384^3), an initial-density comparison (xi0=6 vs 12 at kappa=2), and an explicit axion-mass comparison (m_axion=0 vs 0.004 at kappa=2)."
   },
   "metrics": {
     "well_resolved_log_mr_H_by_kappa": {
@@ -708,6 +711,211 @@
       "rho_rad_kin_frac": 0.227023
     }
   ],
+  "equal_log_mr_H_comparison": {
+    "description": "Archived m_axion = 0, m_r dx <= 1.0 snapshots comparing kappa = 0, 1, and 2 at nearly equal log(m_r/H) in [4.494, 4.742]. The five setups do NOT share identical baseline parameters across kappa: kappa = 0 vs 2 differ in tau0 (4 vs 24) and lambda0 (0.5 vs 0.015), and kappa = 1 additionally differs in N (384 vs 512) and xi0 (5 vs 6), plus m_r dx, tau/(N dx/2), and rho_rad_kin/rho_kin differ across all three. Only the two kappa = 2 control pairs (xi0 = 6 vs 12; m_axion = 0 vs 0.004) share all other simulation parameters.",
+    "remaining_parameter_differences": [
+      "tau0: 4 (kappa=0), 10 (kappa=1), 24 (kappa=2)",
+      "lambda0: 0.5 (kappa=0), 0.04 (kappa=1), 0.015 (kappa=2)",
+      "N: 512 (kappa=0, 2) vs 384 (kappa=1)",
+      "xi0: 6 (kappa=0, 2 baseline) vs 5 (kappa=1)",
+      "m_r dx: 1.000 (kappa=0), 0.894-0.972 (kappa=1), 0.866 (kappa=2)",
+      "tau / (N dx / 2): 0.391 (kappa=0), 0.521-0.615 (kappa=1), 0.469 (kappa=2)",
+      "rho_rad_kin / rho_kin: 0.200 (kappa=0), 0.246-0.249 (kappa=1), 0.303 (kappa=2)"
+    ],
+    "ratio_k0_over_k2_at_nearly_equal_log": 1.8905,
+    "ratio_k0_over_k2_at_mismatched_last_snaps": 2.6433,
+    "illustrative_bracketing_notes": {
+      "kappa0_step800_log_mr_H": 4.820282,
+      "kappa0_step800_ratio_cor_mean": 1327.871,
+      "kappa0_step800_ratio_cor_std_ddof1": 39.305,
+      "kappa1_lin_interp_ratio_at_log_4.605": 967.95,
+      "kappa1_lin_interp_ratio_at_log_4.644": 984.26,
+      "kappa0_lin_interp_ratio_at_log_4.644": 1231.7,
+      "kappa0_lin_interp_ratio_at_log_4.742": 1285.18
+    },
+    "snapshots": [
+      {
+        "setup_id": "kappa0_xi6_ma0",
+        "name": "kappa = 0, xi0 = 6, m_axion = 0",
+        "label": "prs_k0_N512_xi6",
+        "shards": [
+          "results_4.json.gz",
+          "results_5.json.gz",
+          "results_6.json.gz",
+          "results_7.json.gz"
+        ],
+        "n_realizations": 40,
+        "snap_idx": 4,
+        "N": 512,
+        "dx": 1,
+        "dt": 0.15,
+        "tau0": 4,
+        "lambda0": 0.5,
+        "kappa": 0,
+        "xi0": 6,
+        "m_axion": 0,
+        "step": 640,
+        "tau": 100,
+        "tau_over_half_box": 0.390625,
+        "a": 25,
+        "rescale_factor_2a2": 1250.0,
+        "log_mr_H": 4.605170186,
+        "mr_com_dx": 1,
+        "xi_mean": 1.430957937,
+        "xi_std_ddof1": 0.030657499,
+        "xi_ghv_equiv": 0.511910155,
+        "omega_gw_raw_mean": 4462693.176,
+        "omega_gw_cor_mean": 3570.154541,
+        "omega_gw_cor_std_ddof1": 103.593975,
+        "omega_a_mean": 2.949159328,
+        "omega_a_std_ddof1": 0.071749356,
+        "gw_to_axion_raw_mean": 1513439.194,
+        "gw_to_axion_cor_mean": 1210.751355,
+        "gw_to_axion_cor_std_ddof1": 28.611354,
+        "phys_gw_to_axion_over_Gfa2": 48.174266,
+        "gw_to_axion_cor_shard_mean_range": [
+          1201.087327,
+          1225.495106
+        ],
+        "rho_rad_kin_frac": 0.200033
+      },
+      {
+        "setup_id": "kappa1_xi5_ma0",
+        "name": "kappa = 1, xi0 = 5, m_axion = 0",
+        "label": "inter_k1_N384_xi5",
+        "shards": [
+          "results_8.json.gz",
+          "results_9.json.gz",
+          "results_10.json.gz",
+          "results_11.json.gz"
+        ],
+        "n_realizations": 64,
+        "snap_idx": 5,
+        "N": 384,
+        "dx": 1,
+        "dt": 0.15,
+        "tau0": 10,
+        "lambda0": 0.04,
+        "kappa": 1,
+        "xi0": 5,
+        "m_axion": 0,
+        "step": 600,
+        "tau": 100,
+        "tau_over_half_box": 0.520833,
+        "a": 10,
+        "rescale_factor_2a2": 200.0,
+        "log_mr_H": 4.49359841,
+        "mr_com_dx": 0.894427191,
+        "xi_mean": 1.416609291,
+        "xi_std_ddof1": 0.038615366,
+        "xi_ghv_equiv": 0.501695471,
+        "omega_gw_raw_mean": 486881.367,
+        "omega_gw_cor_mean": 2434.406835,
+        "omega_gw_cor_std_ddof1": 96.302529,
+        "omega_a_mean": 2.645215434,
+        "omega_a_std_ddof1": 0.077136918,
+        "gw_to_axion_raw_mean": 184133.949,
+        "gw_to_axion_cor_mean": 920.669745,
+        "gw_to_axion_cor_std_ddof1": 36.215065,
+        "phys_gw_to_axion_over_Gfa2": 36.632285,
+        "gw_to_axion_cor_shard_mean_range": [
+          915.985445,
+          926.476013
+        ],
+        "rho_rad_kin_frac": 0.246385
+      },
+      {
+        "setup_id": "kappa1_xi5_ma0",
+        "name": "kappa = 1, xi0 = 5, m_axion = 0",
+        "label": "inter_k1_N384_xi5",
+        "shards": [
+          "results_8.json.gz",
+          "results_9.json.gz",
+          "results_10.json.gz",
+          "results_11.json.gz"
+        ],
+        "n_realizations": 64,
+        "snap_idx": 6,
+        "N": 384,
+        "dx": 1,
+        "dt": 0.15,
+        "tau0": 10,
+        "lambda0": 0.04,
+        "kappa": 1,
+        "xi0": 5,
+        "m_axion": 0,
+        "step": 720,
+        "tau": 118,
+        "tau_over_half_box": 0.614583,
+        "a": 11.8,
+        "rescale_factor_2a2": 278.48,
+        "log_mr_H": 4.741870068,
+        "mr_com_dx": 0.9715966241,
+        "xi_mean": 1.479180049,
+        "xi_std_ddof1": 0.049210721,
+        "xi_ghv_equiv": 0.546993405,
+        "omega_gw_raw_mean": 925559.215,
+        "omega_gw_cor_mean": 3323.611084,
+        "omega_gw_cor_std_ddof1": 131.175716,
+        "omega_a_mean": 3.242113495,
+        "omega_a_std_ddof1": 0.112865722,
+        "gw_to_axion_raw_mean": 285687.208,
+        "gw_to_axion_cor_mean": 1025.880522,
+        "gw_to_axion_cor_std_ddof1": 44.147436,
+        "phys_gw_to_axion_over_Gfa2": 40.818489,
+        "gw_to_axion_cor_shard_mean_range": [
+          1017.686125,
+          1034.791987
+        ],
+        "rho_rad_kin_frac": 0.249166
+      },
+      {
+        "setup_id": "kappa2_xi6_ma0",
+        "name": "kappa = 2, xi0 = 6, m_axion = 0",
+        "label": "phys_k2_N512_xi6",
+        "shards": [
+          "results_0.json.gz",
+          "results_1.json.gz",
+          "results_2.json.gz",
+          "results_3.json.gz"
+        ],
+        "n_realizations": 40,
+        "snap_idx": 4,
+        "N": 512,
+        "dx": 1,
+        "dt": 0.15,
+        "tau0": 24,
+        "lambda0": 0.015,
+        "kappa": 2,
+        "xi0": 6,
+        "m_axion": 0,
+        "step": 640,
+        "tau": 120,
+        "tau_over_half_box": 0.46875,
+        "a": 5,
+        "rescale_factor_2a2": 50.0,
+        "log_mr_H": 4.643650707,
+        "mr_com_dx": 0.8660254038,
+        "xi_mean": 1.47003017,
+        "xi_std_ddof1": 0.032432113,
+        "xi_ghv_equiv": 0.540247175,
+        "omega_gw_raw_mean": 148153.983,
+        "omega_gw_cor_mean": 2963.079664,
+        "omega_gw_cor_std_ddof1": 89.238716,
+        "omega_a_mean": 4.627867399,
+        "omega_a_std_ddof1": 0.083125469,
+        "gw_to_axion_raw_mean": 32022.281,
+        "gw_to_axion_cor_mean": 640.445628,
+        "gw_to_axion_cor_std_ddof1": 21.767698,
+        "phys_gw_to_axion_over_Gfa2": 25.482522,
+        "gw_to_axion_cor_shard_mean_range": [
+          635.517024,
+          650.584302
+        ],
+        "rho_rad_kin_frac": 0.303297
+      }
+    ]
+  },
   "per_shard_well_resolved": [
     {
       "fn": "results_0.json.gz",

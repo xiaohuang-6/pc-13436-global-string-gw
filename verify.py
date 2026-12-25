@@ -9,7 +9,8 @@ Checks:
      m_r*dx / log(m_r/H) formulas across all snapshots in all 16 shards.
   5. 1/(2*a^2) rescaling from raw archived omega_gw, omega_gw_k, and gw_to_axion
      to corrected values, plus exact m_r*dx <= 1.0 cutoff selection.
-  6. Exact per-shard observable checks (88 checks) and pooled 5-setup means.
+  6. Exact per-shard observable checks (88 checks), pooled 5-setup means, and
+     4 equal-log(m_r/H) comparison snapshots across kappa = 0, 1, 2 (m_r*dx <= 1.0).
   7. 6 fail-closed tamper tests.
 """
 import gzip
@@ -147,9 +148,64 @@ def verify_once(data_dir, manifest, summary, tamper=None):
             assert rel_close(statistics.mean(rat_vals), st["gw_to_axion_cor_mean"], rtol=1e-6)
             assert rel_close(statistics.mean(rat_vals) / (8.0 * math.pi), st["phys_gw_to_axion_over_Gfa2"], rtol=1e-6)
 
+    # Verify nearly equal log(m_r/H) comparison snapshots across kappa = 0, 1, 2 (m_axion = 0, m_r*dx <= 1.0)
+    eq_rows = summary["equal_log_mr_H_comparison"]["snapshots"]
+    assert len(eq_rows) == 4, f"expected 4 equal-log snapshots, got {len(eq_rows)}"
+    for row in eq_rows:
+        p0 = shards[row["shards"][0]]["params"]
+        for k in ("N", "dx", "dt", "tau0", "lambda0", "kappa", "xi0", "m_axion"):
+            assert rel_close(float(p0[k]), float(row[k]), rtol=1e-9, atol=1e-12), f"param mismatch {k} for {row['setup_id']}"
+        step_idx = None
+        for idx, es in enumerate(shards[row["shards"][0]]["ensemble_summary"]):
+            if es["step"] == row["step"]:
+                step_idx = idx
+                break
+        assert step_idx is not None, f"step {row['step']} not found for {row['setup_id']}"
+        es0 = shards[row["shards"][0]]["ensemble_summary"][step_idx]
+        assert es0["mr_com_dx"] <= 1.0 + 1e-9, f"equal-log snapshot not well-resolved: {row['setup_id']} step={row['step']}"
+        a = row["a"]
+        fac = 2.0 * a * a
+        assert rel_close(es0["a"], a, rtol=1e-9)
+        assert rel_close(es0["tau"], row["tau"], rtol=1e-9)
+        assert rel_close(row["tau"] / (0.5 * row["N"] * row["dx"]), row["tau_over_half_box"], rtol=1e-6)
+        assert rel_close(fac, row["rescale_factor_2a2"], rtol=1e-9)
+        assert rel_close(es0["log_mr_H"], row["log_mr_H"], rtol=1e-7)
+        assert rel_close(es0["mr_com_dx"], row["mr_com_dx"], rtol=1e-7)
+        xi_vals = [r["snapshots"][step_idx]["xi"] for fn in row["shards"] for r in shards[fn]["realizations"]]
+        gw_raw = [r["snapshots"][step_idx]["omega_gw"] for fn in row["shards"] for r in shards[fn]["realizations"]]
+        gw_cor = [v / fac for v in gw_raw]
+        ax_vals = [r["snapshots"][step_idx]["omega_a"] for fn in row["shards"] for r in shards[fn]["realizations"]]
+        ra_raw = [r["snapshots"][step_idx]["gw_to_axion"] for fn in row["shards"] for r in shards[fn]["realizations"]]
+        ra_cor = [v / fac for v in ra_raw]
+        rad_vals = [
+            r["snapshots"][step_idx]["rho_rad_kin"] / r["snapshots"][step_idx]["rho_kin"]
+            for fn in row["shards"]
+            for r in shards[fn]["realizations"]
+        ]
+        sh_rat = [
+            statistics.mean(r["snapshots"][step_idx]["gw_to_axion"] / fac for r in shards[fn]["realizations"])
+            for fn in row["shards"]
+        ]
+        assert len(xi_vals) == row["n_realizations"]
+        assert rel_close(statistics.mean(xi_vals), row["xi_mean"], rtol=1e-7)
+        assert rel_close(statistics.stdev(xi_vals), row["xi_std_ddof1"], rtol=1e-6)
+        assert rel_close((statistics.mean(xi_vals) ** 2) / 4.0, row["xi_ghv_equiv"], rtol=1e-7)
+        assert rel_close(statistics.mean(gw_raw), row["omega_gw_raw_mean"], rtol=1e-6)
+        assert rel_close(statistics.mean(gw_cor), row["omega_gw_cor_mean"], rtol=1e-6)
+        assert rel_close(statistics.stdev(gw_cor), row["omega_gw_cor_std_ddof1"], rtol=1e-6)
+        assert rel_close(statistics.mean(ax_vals), row["omega_a_mean"], rtol=1e-7)
+        assert rel_close(statistics.stdev(ax_vals), row["omega_a_std_ddof1"], rtol=1e-6)
+        assert rel_close(statistics.mean(ra_raw), row["gw_to_axion_raw_mean"], rtol=1e-6)
+        assert rel_close(statistics.mean(ra_cor), row["gw_to_axion_cor_mean"], rtol=1e-6)
+        assert rel_close(statistics.stdev(ra_cor), row["gw_to_axion_cor_std_ddof1"], rtol=1e-6)
+        assert rel_close(statistics.mean(ra_cor) / (8.0 * math.pi), row["phys_gw_to_axion_over_Gfa2"], rtol=1e-6)
+        assert rel_close(min(sh_rat), row["gw_to_axion_cor_shard_mean_range"][0], rtol=1e-6)
+        assert rel_close(max(sh_rat), row["gw_to_axion_cor_shard_mean_range"][1], rtol=1e-6)
+        assert rel_close(statistics.mean(rad_vals), row["rho_rad_kin_frac"], rtol=1e-6)
+
     if tamper == "perturbed_flag":
         assert False, "simulated corrupt flag"
-    return len(shards), total_reals, snaps_checked, len(summary["checks"])
+    return len(shards), total_reals, snaps_checked, len(summary["checks"]), len(eq_rows)
 
 
 def main():
@@ -157,7 +213,7 @@ def main():
     data_dir = os.path.join(here, "data")
     manifest = json.load(open(os.path.join(data_dir, "manifest.json"), "r", encoding="utf-8"))
     summary = json.load(open(os.path.join(here, "summary.json"), "r", encoding="utf-8"))
-    ns, nr, nsn, nc = verify_once(data_dir, manifest, summary)
+    ns, nr, nsn, nc, neq = verify_once(data_dir, manifest, summary)
     tampers = {}
     for tm in (
         "bad_manifest_sha",
@@ -175,7 +231,7 @@ def main():
     print(f"{summary['problem_id']} PHYSICS VERIFICATION: PASS")
     print(
         f"shards={ns} setups=5 realizations={nr} ensemble_snapshots_checked={nsn} "
-        f"physics_checks_verified={nc} manifest_files={len(manifest['files'])}"
+        f"physics_checks_verified={nc} equal_log_snapshots_verified={neq} manifest_files={len(manifest['files'])}"
     )
     print("gw_normalization_fix=tau^2/(12*a^2) rescale=1/(2*a^2) resolution_cut=m_r*dx<=1.0")
     print(f"tamper_tests={tampers}")
