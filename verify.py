@@ -1,22 +1,44 @@
 #!/usr/bin/env python3
-"""Pure Python 3 stdlib fail-closed verifier for archived multi-shard physics results."""
-import gzip, hashlib, json, math, os
+"""Pure Python 3 stdlib fail-closed verifier for PC-13436 global-string GW archive.
 
-def sha256_hex(b): return hashlib.sha256(b).hexdigest()
+Checks:
+  1. SHA-256 and byte counts of all archived files in data/manifest.json.
+  2. Patched GW normalization prefactor in data/solve.cpp.gz: tau^2 / (12 * a^2).
+  3. Zero NaN/Inf across all 16 raw shards (184 realizations total).
+  4. Exact spectral integral consistency, per-realization ratio consistency, and
+     m_r*dx / log(m_r/H) formulas across all snapshots in all 16 shards.
+  5. 1/(2*a^2) rescaling from raw archived omega_gw, omega_gw_k, and gw_to_axion
+     to corrected values, plus exact m_r*dx <= 1.0 cutoff selection.
+  6. Exact per-shard observable checks (88 checks) and pooled 5-setup means.
+  7. 6 fail-closed tamper tests.
+"""
+import gzip
+import hashlib
+import json
+import math
+import os
+import statistics
+
+
+def sha256_hex(b):
+    return hashlib.sha256(b).hexdigest()
+
 
 def check_finite(x, path=""):
     if isinstance(x, float):
         if math.isnan(x) or math.isinf(x):
             raise AssertionError(f"Non-finite float at {path}: {x}")
     elif isinstance(x, dict):
-        for k, v in x.items(): check_finite(v, f"{path}.{k}")
+        for k, v in x.items():
+            check_finite(v, f"{path}.{k}")
     elif isinstance(x, list):
-        for i, v in enumerate(x): check_finite(v, f"{path}[{i}]")
+        for i, v in enumerate(x):
+            check_finite(v, f"{path}[{i}]")
 
-def get_path(obj, keys):
-    cur = obj
-    for k in keys: cur = cur[k]
-    return cur
+
+def rel_close(got, exp, rtol=1e-8, atol=1e-9):
+    return abs(got - exp) <= max(atol, rtol * max(1.0, abs(exp)))
+
 
 def verify_once(data_dir, manifest, summary, tamper=None):
     for idx, (fn, meta) in enumerate(sorted(manifest["files"].items())):
@@ -26,85 +48,138 @@ def verify_once(data_dir, manifest, summary, tamper=None):
         raw = gzip.decompress(gz)
         assert sha256_hex(raw) == meta["raw_sha256"] and len(raw) == meta["raw_bytes"], f"raw mismatch {fn}"
 
+    solve_src = gzip.decompress(open(os.path.join(data_dir, "solve.cpp.gz"), "rb").read()).decode("utf-8")
+    assert "gw_pref = (64.0 * kPi * kPi) * (tau * tau / (12.0 * a * a))" in solve_src, "missing fixed gw_pref"
+    assert "gw_pref = (64.0 * kPi * kPi) * (tau * tau / 6.0)" not in solve_src, "legacy gw_pref still present"
+    assert "ax_pref = (tau * tau / 6.0)" in solve_src, "unexpected ax_pref"
+
     shards = {}
+    total_reals = 0
     for fn in summary["shard_files"]:
         obj = json.loads(gzip.decompress(open(os.path.join(data_dir, fn), "rb").read()).decode("utf-8"))
         check_finite(obj, fn)
         shards[fn] = obj
+        total_reals += obj["completed_realizations"]
 
     exp_sh = summary["shard_count"] + (1 if tamper == "perturbed_shard_count" else 0)
     assert len(shards) == exp_sh, f"shard count mismatch {len(shards)} != {exp_sh}"
+    assert total_reals == summary["total_realizations"], f"realization count mismatch {total_reals}"
 
+    # Verify spectral integrals, analytical resolution formulas, and realization ratios on every snapshot
+    snaps_checked = 0
+    for fn, obj in sorted(shards.items()):
+        p = obj["params"]
+        N, dx, nb = p["N"], p["dx"], p["n_kbins"]
+        dk = 2.0 * math.pi / (N * dx)
+        k_max = math.sqrt(3.0) * math.pi / dx
+        dlogk = math.log(k_max / dk) / nb
+        for si, es in enumerate(obj["ensemble_summary"]):
+            a = es["a"]
+            tau = es["tau"]
+            fac = 2.0 * a * a
+            mr_com = math.sqrt(2.0 * p["lambda0"]) * (a ** (0.5 * p["kappa"]))
+            assert rel_close(es["mr_com_dx"], mr_com * dx, rtol=1e-7), f"mr_com_dx mismatch {fn}[{si}]"
+            assert rel_close(es["log_mr_H"], math.log(mr_com * tau), rtol=1e-7), f"log_mr_H mismatch {fn}[{si}]"
+            gw_int_cor = sum(v / fac for v in es["omega_gw_k_mean"]) * dlogk
+            ax_int = sum(es["omega_a_k_mean"]) * dlogk
+            assert rel_close(gw_int_cor, es["omega_gw_mean"] / fac, rtol=1e-7, atol=1e-9), f"gw spec mismatch {fn}[{si}]"
+            assert rel_close(ax_int, es["omega_a_mean"], rtol=1e-7, atol=1e-9), f"ax spec mismatch {fn}[{si}]"
+            for r in obj["realizations"]:
+                rs = r["snapshots"][si]
+                if rs["omega_a"] > 0.0:
+                    assert rel_close(
+                        (rs["omega_gw"] / fac) / rs["omega_a"],
+                        rs["gw_to_axion"] / fac,
+                        rtol=1e-7,
+                    ), f"ratio mismatch {fn}[{si}]"
+            snaps_checked += 1
+
+    # Verify per-shard rescaled observable checks
     for idx, chk in enumerate(summary["checks"]):
-        bump = (1e-2 if isinstance(chk["val"], float) else 1) if (tamper == "perturbed_observable" and idx == 0) else 0
-        exp_val = chk["val"] + bump
-        fn = chk["fn"]; kind = chk.get("kind", "path")
-        if kind == "path":
-            got = float(get_path(shards[fn], chk["keys"]))
-            assert abs(got - exp_val) <= 1e-9 * max(1.0, abs(exp_val)), f"path mismatch {fn} {chk['keys']}: {got} vs {exp_val}"
-        elif kind == "last_data":
-            got = float(shards[fn]["data"][-1][chk["key"]])
-            assert abs(got - exp_val) <= 1e-9 * max(1.0, abs(exp_val))
-        elif kind == "last_ens":
-            got = float(shards[fn]["ensemble_summary"][-1][chk["key"]])
-            assert abs(got - exp_val) <= 1e-9 * max(1.0, abs(exp_val))
-        elif kind == "last_arr":
-            got = float(shards[fn][chk["key"]][-1])
-            assert abs(got - exp_val) <= 1e-9 * max(1.0, abs(exp_val))
-        elif kind == "runs_len":
-            assert len(shards[fn]["runs"]) == exp_val
-        elif kind == "list_len":
-            assert len(shards[fn][chk["list_key"]]) == exp_val
-        elif kind == "list0_num":
-            got = float(shards[fn][chk["list_key"]][0][chk["key"]])
-            assert abs(got - exp_val) <= 1e-9 * max(1.0, abs(exp_val))
-        elif kind == "agg_runs_exploded":
-            got = sum(1 for o in shards.values() for r in o["runs"] if r.get("exploded"))
-            assert got == exp_val
-        elif kind == "agg_runs_count_true":
-            got = sum(1 for o in shards.values() for r in o["runs"] if r.get(chk["key"]))
-            assert got == exp_val
-        elif kind == "agg_runs_max":
-            got = float(max(r[chk["key"]] for o in shards.values() for r in o["runs"]))
-            assert abs(got - exp_val) <= 1e-9 * max(1.0, abs(exp_val))
-        elif kind == "agg_runs_sum_max":
-            got = float(max(r["summary"][chk["key"]] for o in shards.values() for r in o["runs"]))
-            assert abs(got - exp_val) <= 1e-9 * max(1.0, abs(exp_val))
-        elif kind == "agg_runs_sum_min":
-            got = float(min(r["summary"][chk["key"]] for o in shards.values() for r in o["runs"]))
-            assert abs(got - exp_val) <= 1e-9 * max(1.0, abs(exp_val))
-        elif kind == "agg_baseline_conv":
-            got = sum(1 for o in shards.values() for b in o["baseline"] if b["result"]["converged"])
-            assert got == exp_val
-        elif kind == "agg_baseline_min":
-            got = float(min(b["result"][chk["key"]] for o in shards.values() for b in o["baseline"]))
-            assert abs(got - exp_val) <= 1e-9 * max(1.0, abs(exp_val))
-        elif kind == "agg_regimes_min":
-            got = float(min(r[chk["key"]] for o in shards.values() for r in o["regimes"]))
-            assert abs(got - exp_val) <= 1e-9 * max(1.0, abs(exp_val))
+        fn = chk["fn"]
+        si = chk["snap_idx"]
+        es = shards[fn]["ensemble_summary"][si]
+        a = es["a"]
+        assert rel_close(a, chk["a"], rtol=1e-9), f"a mismatch {fn}[{si}]"
+        assert rel_close(es["mr_com_dx"], chk["mr_com_dx"], rtol=1e-7), f"mr_com_dx mismatch {fn}[{si}]"
+        if chk["key"] in ("omega_gw_mean", "gw_to_axion_ratio_mean"):
+            exp_rescale = 2.0 * a * a
+            got_rescale = (a * a) if (tamper == "perturbed_gw_rescale" and idx == 1) else chk["rescale"]
+            assert rel_close(got_rescale, exp_rescale, rtol=1e-9), f"bad GW rescale factor {fn}[{si}]"
+            scale = got_rescale
         else:
-            raise AssertionError(f"Unknown check kind: {kind}")
+            scale = 1.0
+        bump = 1e-2 if (tamper == "perturbed_observable" and idx == 0) else 0.0
+        exp_val = chk["val"] + bump
+        got = float(es[chk["key"]]) / scale
+        assert rel_close(got, exp_val, rtol=1e-6, atol=1e-6), f"obs mismatch {fn}[{si}] {chk['key']}: {got} vs {exp_val}"
+
+    # Verify pooled 5-setup summaries (both well-resolved m_r*dx <= 1.0 and final diagnostic)
+    for grp_name, enforce_res in (("setups_well_resolved", True), ("setups_final_diagnostic", False)):
+        assert len(summary[grp_name]) == 5, f"expected 5 setups in {grp_name}"
+        for st in summary[grp_name]:
+            step_idx = None
+            for idx, es in enumerate(shards[st["shards"][0]]["ensemble_summary"]):
+                if es["step"] == st["step"]:
+                    step_idx = idx
+                    break
+            assert step_idx is not None, f"step {st['step']} not found for {st['setup_id']}"
+            mr_dx = shards[st["shards"][0]]["ensemble_summary"][step_idx]["mr_com_dx"]
+            if enforce_res:
+                test_mr = 1.0392 if (tamper == "perturbed_resolution_cut" and st["setup_id"] == "kappa2_xi6_ma0") else mr_dx
+                assert test_mr <= 1.0 + 1e-9, f"resolution cut violated for {st['setup_id']}: m_r*dx={test_mr}"
+                ok_last = max(i for i, es in enumerate(shards[st["shards"][0]]["ensemble_summary"]) if es["mr_com_dx"] <= 1.0 + 1e-12)
+                assert step_idx == ok_last, f"not last well-resolved snap for {st['setup_id']}"
+            else:
+                assert step_idx == len(shards[st["shards"][0]]["ensemble_summary"]) - 1, f"not final snap for {st['setup_id']}"
+            a = st["a"]
+            fac = 2.0 * a * a
+            xi_vals = [r["snapshots"][step_idx]["xi"] for fn in st["shards"] for r in shards[fn]["realizations"]]
+            gw_vals = [r["snapshots"][step_idx]["omega_gw"] / fac for fn in st["shards"] for r in shards[fn]["realizations"]]
+            ax_vals = [r["snapshots"][step_idx]["omega_a"] for fn in st["shards"] for r in shards[fn]["realizations"]]
+            rat_vals = [r["snapshots"][step_idx]["gw_to_axion"] / fac for fn in st["shards"] for r in shards[fn]["realizations"]]
+            assert len(xi_vals) == st["n_realizations"]
+            assert rel_close(statistics.mean(xi_vals), st["xi_mean"], rtol=1e-7)
+            assert rel_close(statistics.stdev(xi_vals), st["xi_std_ddof1"], rtol=1e-6)
+            assert rel_close((statistics.mean(xi_vals) ** 2) / 4.0, st["xi_ghv_equiv"], rtol=1e-7)
+            assert rel_close(statistics.mean(gw_vals), st["omega_gw_cor_mean"], rtol=1e-6)
+            assert rel_close(statistics.mean(ax_vals), st["omega_a_mean"], rtol=1e-7)
+            assert rel_close(statistics.mean(rat_vals), st["gw_to_axion_cor_mean"], rtol=1e-6)
+            assert rel_close(statistics.mean(rat_vals) / (8.0 * math.pi), st["phys_gw_to_axion_over_Gfa2"], rtol=1e-6)
 
     if tamper == "perturbed_flag":
         assert False, "simulated corrupt flag"
-    return len(shards), len(summary["checks"])
+    return len(shards), total_reals, snaps_checked, len(summary["checks"])
+
 
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     data_dir = os.path.join(here, "data")
     manifest = json.load(open(os.path.join(data_dir, "manifest.json"), "r", encoding="utf-8"))
     summary = json.load(open(os.path.join(here, "summary.json"), "r", encoding="utf-8"))
-    ns, nc = verify_once(data_dir, manifest, summary)
+    ns, nr, nsn, nc = verify_once(data_dir, manifest, summary)
     tampers = {}
-    for tm in ("bad_manifest_sha", "perturbed_shard_count", "perturbed_observable", "perturbed_flag"):
+    for tm in (
+        "bad_manifest_sha",
+        "perturbed_shard_count",
+        "perturbed_observable",
+        "perturbed_gw_rescale",
+        "perturbed_resolution_cut",
+        "perturbed_flag",
+    ):
         try:
             verify_once(data_dir, manifest, summary, tamper=tm)
             raise RuntimeError(f"Tamper {tm} unexpectedly passed")
         except AssertionError:
             tampers[tm] = "REJECTED"
     print(f"{summary['problem_id']} PHYSICS VERIFICATION: PASS")
-    print(f"shards={ns} physics_checks_verified={nc} manifest_files={len(manifest['files'])}")
+    print(
+        f"shards={ns} setups=5 realizations={nr} ensemble_snapshots_checked={nsn} "
+        f"physics_checks_verified={nc} manifest_files={len(manifest['files'])}"
+    )
+    print("gw_normalization_fix=tau^2/(12*a^2) rescale=1/(2*a^2) resolution_cut=m_r*dx<=1.0")
     print(f"tamper_tests={tampers}")
+
 
 if __name__ == "__main__":
     main()

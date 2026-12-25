@@ -1,1 +1,2 @@
 {"event": "verified_partial_pack", "problem_id": "PC-13436", "shards": 16, "checks": 16, "check_output_sha256": "7de32eff6a36b8ede8adb194e833a21978c5a97145002e7517f6026e7b080ebe"}
+{"event": "verified_revision_1", "problem_id": "PC-13436", "shards": 16, "setups": 5, "realizations": 184, "ensemble_snapshots_checked": 176, "checks": 88, "tamper_tests_rejected": 6, "gw_normalization_fix": "tau^2/(12*a^2)", "resolution_cut": "m_r*dx<=1.0", "check_output_sha256": "b1d04c30d05362f496017a57c61c703bf702270c2e3819a6f211b81850b809a6"}

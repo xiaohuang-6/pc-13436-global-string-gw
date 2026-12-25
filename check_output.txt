@@ -1,3 +1,4 @@
 PC-13436 PHYSICS VERIFICATION: PASS
-shards=16 physics_checks_verified=16 manifest_files=18
-tamper_tests={'bad_manifest_sha': 'REJECTED', 'perturbed_shard_count': 'REJECTED', 'perturbed_observable': 'REJECTED', 'perturbed_flag': 'REJECTED'}
+shards=16 setups=5 realizations=184 ensemble_snapshots_checked=176 physics_checks_verified=88 manifest_files=18
+gw_normalization_fix=tau^2/(12*a^2) rescale=1/(2*a^2) resolution_cut=m_r*dx<=1.0
+tamper_tests={'bad_manifest_sha': 'REJECTED', 'perturbed_shard_count': 'REJECTED', 'perturbed_observable': 'REJECTED', 'perturbed_gw_rescale': 'REJECTED', 'perturbed_resolution_cut': 'REJECTED', 'perturbed_flag': 'REJECTED'}

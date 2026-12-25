@@ -7,10 +7,10 @@
       "raw_bytes": 3583
     },
     "solve.cpp.gz": {
-      "gz_sha256": "63919f68887e5726d12b795906b0b8d1a6af6fdc8a5a1c0e5878ae10470e4f99",
-      "gz_bytes": 9144,
-      "raw_sha256": "8c52e9572a2d612ece16894f02a87c5e8e037bc213b22ba63fc27e7e4abd3712",
-      "raw_bytes": 40760
+      "gz_sha256": "fa5f99948630fca53817d103713a0fc553af389d97050eafc9ddbe4abf763445",
+      "gz_bytes": 9263,
+      "raw_sha256": "3528364a5a2e7cbdcea5c064501dd9912e5d0ffd66fd958915596e97744edc77",
+      "raw_bytes": 41079
     },
     "results_0.json.gz": {
       "gz_sha256": "9ab99a8741d2dc81c0fdb220ed31a6f1366443af15911df670acf7565c48ab1d",
@@ -108,5 +108,13 @@
       "raw_sha256": "41c6bba5777b7e31fff3a04bdb94e3af6e9e9cd76f018d2e307b70f0069e2fb5",
       "raw_bytes": 87276
     }
+  },
+  "provenance": {
+    "note": "All 16 data/results_*.json.gz shards are preserved verbatim from the original runs produced by the pre-fix solve.cpp (gw_pref used tau^2/6 instead of tau^2/(12*a^2)). data/solve.cpp.gz now carries the corrected prefactor tau^2/(12*a^2). verify.py rescales all archived omega_gw, omega_gw_k, and gw_to_axion values by 1/(2*a^2).",
+    "raw_archive_commit": "0bf36b168d5db8ac374c90f80fe21e70c6d5790d",
+    "prefix_solve_cpp_gz_sha256": "63919f68887e5726d12b795906b0b8d1a6af6fdc8a5a1c0e5878ae10470e4f99",
+    "prefix_solve_cpp_raw_sha256": "8c52e9572a2d612ece16894f02a87c5e8e037bc213b22ba63fc27e7e4abd3712",
+    "prefix_solve_cpp_raw_bytes": 40760,
+    "gw_rescale_formula": "corrected = raw / (2 * a^2)"
   }
 }
